@@ -20,7 +20,7 @@ ISO C99 and multi-architecture SIMD assembly implementation (`libselene`) of the
 - **3-Smooth Cyclotomic Ring Phi_864(X) and 7-Layer 288-Point NTT**: Over Phi_864(X) = X^288 - X^144 + 1 (n = phi(864) = 288 = 12 * 24) and prime q = 3457 = 1 + 4 * 864 = 1 + 2^7 * 3^3, the ring splits completely into 288 linear slots via one Phi_6 trinomial split, four radix-2 layers (144 -> 9), and two radix-3 layers (9 -> 1), reducing ring multiplication to 288 pointwise products modulo 3457.
 - **Normative Zero-DIV Pure-int32 Hexacode Leech CVP Decoder**: Lifts noisy w in Z_3457^24 to integer target T_(2k) = 4 * (w_(2k) + w_(2k+1)) and T_(2k+1) = 4 * (w_(2k) - w_(2k+1)), computes nearest coset quotients via signed 32-bit SplitRank reciprocal qi = ((num + 6914) * 38825 + 3564) >> 29 (exhaustively exact across all 41,476 reachable inputs and all 82,969 contiguous integers in [-41484..+41484]), evaluates the 4-state Miracle Octad Generator / 64-codeword GF(4) Hexacode pull-schedule dynamic program, and selects the unique global minimum under the associative total order (dist2, cand_id).
 - **Division-Free SplitRank Compression and SELENE-5 Lossless Encode12(u)**: For d < 12, Compress_d(x) uses 64-bit SplitRank reciprocal multiplication with a single branchless remainder borrow correction (exact across all 41,484 (d, x) pairs for d in 1..12). For SELENE-5 (du = 12), canonical coefficients u_i in [0..3456] are packed losslessly into 12 little-endian bits (c_u = 0) and reduced branchlessly modulo 3457 on decryption; any malformed ciphertext containing a non-canonical 12-bit slot in [3457..4095] cannot match canonical FO re-encryption output (< 3457) and deterministically triggers implicit rejection.
-- **Multi-Architecture SIMD Dispatch, Portable C99 Packages, and Epilogue Zeroization**: Dispatches automatically at runtime across `avx512` (x86-64 AVX-512F/BW/DQ/VL + OS XSAVE ZMM), `avx2` (x86-64 SSE4.1 + AVX + AVX2 + BMI1 + OS XSAVE YMM), `arm64` (baseline ARMv8-A ASIMD/NEON), and portable 32/64-bit Big/Little-Endian C99 (`purec`), with 20 x86-64 and 10 ARM64 0-byte-frame GNU GAS kernels (`selene_amd64.S`, `selene_arm64.S`) deterministically translated to Microsoft MASM and ARMASM64 (`msvc/selene_amd64.asm`, `msvc/selene_arm64.asm`) plus self-contained portable C99 packages in `pqclean/` and `supercop/`. Every assembly kernel and public C entry point scrubs live vector registers, opmasks, volatile GPRs, and 48 KiB of software stack state before returning (`selene_zeroize_test`).
+- **Multi-Architecture SIMD Dispatch, Portable C99 Packages, and Epilogue Zeroization**: Dispatches automatically at runtime across `avx512` (x86-64 AVX-512F/BW/DQ/VL + OS XSAVE ZMM), `avx2` (x86-64 AVX + AVX2 + BMI1 + OS XSAVE YMM), `arm64` (baseline ARMv8-A ASIMD/NEON), and portable 32/64-bit Big/Little-Endian C99 (`purec`), with 20 x86-64 and 10 ARM64 0-byte-frame GNU GAS kernels (`selene_amd64.S`, `selene_arm64.S`) deterministically translated to Microsoft MASM and ARMASM64 (`msvc/selene_amd64.asm`, `msvc/selene_arm64.asm`) plus self-contained portable C99 packages in `pqclean/` and `supercop/`. Every assembly kernel and public C entry point scrubs live vector registers, opmasks, volatile GPRs, and 48 KiB of software stack state before returning (`selene_zeroize_test`).
 
 ---
 
@@ -43,14 +43,23 @@ See **[API.md](API.md)** for complete C99 type definitions, function prototypes,
 
 Common wire sizes across SELENE-1, SELENE-3, and SELENE-5: `SELENE_SECRET_KEY_SEED_SIZE` = 64 B (d[32] || z[32]), `SELENE_SHARED_SECRET_SIZE` = 32 B, `SELENE_COINS_SIZE` / `SELENE_MESSAGE_SIZE` = 33 B (264 bits across 11 M_24 blocks, 0 padding bits).
 
-| Scheme | Cat | n | k | kn | q | eta_1 / eta_2 | du / dv | PK (B) | CT (B) | PK + CT (B) | beta_primal | Core-SVP C (0.292*b) | Core-SVP Q (0.265*b) | Q (0.257*b) | Dual C | Certified Joint DFR |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **ML-KEM-512** | 1 | 256 | 2 | 512 | 3329 | 3 / 2 | 10 / 4 | 800 | 768 | 1,568 | 406 | 118.6 | 107.6 | 104.3 | 117.0 | 2^-138.80 |
-| **SELENE-1** | **1** | **288** | **2** | **576** | **3457** | **2 / 2** | **10 / 3** | **896** | **819** | **1,715** | **439** | **128.2** | **116.3** | **112.8** | **126.7** | **<= 2^-148.34** |
-| **ML-KEM-768** | 3 | 256 | 3 | 768 | 3329 | 2 / 2 | 10 / 4 | 1,184 | 1,088 | 2,272 | 624 | 182.2 | 165.4 | 160.4 | 180.2 | 2^-164.80 |
-| **SELENE-3** | **3** | **288** | **3** | **864** | **3457** | **2 / 2** | **10 / 5** | **1,328** | **1,245** | **2,573** | **713** | **208.2** | **188.9** | **183.2** | **206.2** | **<= 2^-200.22** |
-| **ML-KEM-1024** | 5 | 256 | 4 | 1024 | 3329 | 2 / 2 | 11 / 5 | 1,568 | 1,568 | 3,136 | 874 | 255.2 | 231.6 | 224.6 | 252.6 | 2^-174.80 |
-| **SELENE-5** | **5** | **288** | **4** | **1152** | **3457** | **2 / 2** | **12\* / 6** | **1,760** | **1,926** | **3,686** | **996** | **290.8** | **263.9** | **256.0** | **288.2** | **<= 2^-267.97** |
+| Scheme | Cat | n | k | kn | q | eta_1 / eta_2 | du / dv | PK (B) | CT (B) | PK + CT (B) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: |
+| **ML-KEM-512** | 1 | 256 | 2 | 512 | 3329 | 3 / 2 | 10 / 4 | 800 | 768 | 1,568 |
+| **SELENE-1** | **1** | **288** | **2** | **576** | **3457** | **2 / 2** | **10 / 3** | **896** | **819** | **1,715** |
+| **ML-KEM-768** | 3 | 256 | 3 | 768 | 3329 | 2 / 2 | 10 / 4 | 1,184 | 1,088 | 2,272 |
+| **SELENE-3** | **3** | **288** | **3** | **864** | **3457** | **2 / 2** | **10 / 5** | **1,328** | **1,245** | **2,573** |
+| **ML-KEM-1024** | 5 | 256 | 4 | 1024 | 3329 | 2 / 2 | 11 / 5 | 1,568 | 1,568 | 3,136 |
+| **SELENE-5** | **5** | **288** | **4** | **1152** | **3457** | **2 / 2** | **12\* / 6** | **1,760** | **1,926** | **3,686** |
+
+| Scheme | Cat | beta_primal | Core-SVP C (0.292*b) | Core-SVP Q (0.265*b) | Q (0.257*b) | Dual C | Certified Joint DFR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **ML-KEM-512** | 1 | 406 | 118.6 | 107.6 | 104.3 | 117.0 | 2^-138.80 |
+| **SELENE-1** | **1** | **439** | **128.2** | **116.3** | **112.8** | **126.7** | **<= 2^-148.34** |
+| **ML-KEM-768** | 3 | 624 | 182.2 | 165.4 | 160.4 | 180.2 | 2^-164.80 |
+| **SELENE-3** | **3** | **713** | **208.2** | **188.9** | **183.2** | **206.2** | **<= 2^-200.22** |
+| **ML-KEM-1024** | 5 | 874 | 255.2 | 231.6 | 224.6 | 252.6 | 2^-174.80 |
+| **SELENE-5** | **5** | **996** | **290.8** | **263.9** | **256.0** | **288.2** | **<= 2^-267.97** |
 
 (In SELENE-5, 12* denotes lossless 12-bit Encode12(u) encoding of canonical coefficients in [0..3456] with zero compression noise c_u = 0.)
 
@@ -127,32 +136,127 @@ Single-core latency in microseconds (µs/op, plus hardware TSC cycle counts on x
 
 ---
 
-## Build, Verification & Benchmarks
+## Reproduce
+
+### 1. Build & Run Complete Verification Suite (`make`)
 
 ```bash
-# Build static/shared libraries, run KAT/Voronoi/canonicality/invariant tests, stack/register zeroization, ELF & ASM epilogue audits:
+# Build libselene.a, libselene.so, selene_test, selene_zeroize_test and run KATs + Voronoi ties + PQClean + SUPERCOP + concurrency + zeroization + ELF & ASM epilogue gates:
 make test
-
-# Run static analysis suite (gcc -fanalyzer, clang-tidy, cppcheck, flawfinder):
-make lint
 
 # Run multi-tier benchmarks across all supported dispatch tiers on the current host:
 python3 scripts/run_bench.py
 
-# Force a specific dispatch tier ("purec", "avx2", "avx512", "arm64"):
+# Benchmark or test a specific execution tier ("purec", "avx2", "avx512", "arm64"):
+./selene_test --bench --tier=purec
 SELENE_FORCE_TIER=purec ./selene_test && SELENE_FORCE_TIER=purec ./selene_zeroize_test
 
-# Cross-language Go <-> C Cartesian-product KAT parity verification:
+# Run cross-language Go <-> C tier-by-tier and Cartesian-product KAT parity verification:
 make cross-kat
-python3 scripts/verify_cross_kat.py --full
 
-# Cross-architecture QEMU suite (aarch64, riscv64, Big-Endian s390x, ppc64le, arm, i386, mips64, mips, loongarch64) and Windows x64 MinGW-w64:
+# Run static analysis suite (gcc -fanalyzer, clang-tidy, cppcheck, flawfinder):
+make lint
+
+# Run dynamic sanitizers (GCC/Clang ASan+UBSan, Clang MSan, Clang TSan, Valgrind Helgrind/DRD/Memcheck):
+make test-sanitizers
+
+# Run cross-architecture emulation across all 9 QEMU targets (aarch64, riscv64, s390x BE, ppc64le, arm, i386, mips64 BE, mips BE, loongarch64):
 make test-qemu
-make test-mingw
 
-# Build and test with CMake:
-cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build --output-on-failure
+# Cross-compile and verify Windows x64 MinGW-w64 binaries (-lbcrypt):
+make test-mingw
 ```
+
+### 2. Build & Test with CMake
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+---
+
+## Usage Example
+
+Compile and link against `selene.h` and `libselene.a` (or `-L. -lselene`; on Windows MinGW/MSVC link `-lbcrypt` / `bcrypt.lib`):
+
+```bash
+make libselene.a
+cc -std=c99 -O3 -I. example.c libselene.a -o example
+./example
+```
+
+```c
+#include "selene.h"
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    uint8_t pk_bytes[SELENE1_PUBLIC_KEY_SIZE];
+    uint8_t dk_seed[SELENE1_SECRET_KEY_SEED_SIZE];
+    uint8_t ct[SELENE1_CIPHERTEXT_SIZE];
+    uint8_t ss_sender[SELENE1_SHARED_SECRET_SIZE];
+    uint8_t ss_receiver[SELENE1_SHARED_SECRET_SIZE];
+    selene1_pk_t pk;
+    selene1_sk_t sk;
+    int ok = 0;
+
+    if (selene_selftest() != 0) {
+        return 1;
+    }
+
+    /* 1. Generate compact 64-byte secret seed (d[32] || z[32]) + public key */
+    if (selene1_keygen(pk_bytes, dk_seed) != 0) {
+        return 1;
+    }
+
+    /* 2. Parse canonical public key & pre-expand secret key for fast repeated operations */
+    if (selene1_pk_parse(&pk, pk_bytes) != 0 || selene1_sk_expand(&sk, dk_seed) != 0) {
+        selene_zeroize(dk_seed, sizeof(dk_seed));
+        return 1;
+    }
+
+    /* 3. Encapsulate and decapsulate 256-bit shared secret */
+    if (selene1_encaps_pk(ct, ss_sender, &pk) == 0 &&
+        selene1_decaps(ss_receiver, ct, &sk) == 0 &&
+        memcmp(ss_sender, ss_receiver, sizeof(ss_sender)) == 0) {
+        ok = 1;
+    }
+
+    printf("SELENE %s [%s]: shared secret match = %d\n", selene_version(), selene_tier(), ok);
+
+    /* 4. Zeroize all secret material before exit */
+    selene1_sk_zeroize(&sk);
+    selene_zeroize(dk_seed, sizeof(dk_seed));
+    selene_zeroize(ss_sender, sizeof(ss_sender));
+    selene_zeroize(ss_receiver, sizeof(ss_receiver));
+    return ok ? 0 : 1;
+}
+```
+
+---
+
+## References
+
+1. **Sphere Packings, Lattices and Groups & Maximum-Likelihood Soft Decision Decoding of Binary Block Codes and the Leech Lattice**
+   John H. Conway, Neil J. A. Sloane, Grundlehren der mathematischen Wissenschaften, vol. 290, 3rd ed., Springer, 1999; and Alexander Vardy, Yair Be'ery, IEEE Transactions on Information Theory, vol. 39, no. 4, pp. 1435–1444, 1993.
+
+2. **On Ideal Lattices and Learning with Errors over Rings**
+   Vadim Lyubashevsky, Chris Peikert, Oded Regev.
+   Advances in Cryptology — EUROCRYPT 2010, LNCS vol. 6110, pp. 1–23, and Journal of the ACM, vol. 60, no. 6, Article 43, 2013.
+
+3. **Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)**
+   National Institute of Standards and Technology (NIST).
+   Federal Information Processing Standards Publication 203 (FIPS 203), August 2024, [doi:10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203).
+
+4. **A Modular Analysis of the Fujisaki-Okamoto Transformation**
+   Dennis Hofheinz, Kathrin Hovelmanns, Eike Kiltz.
+   Theory of Cryptography Conference (TCC 2017), Part I, LNCS vol. 10677, pp. 341–371, [IACR ePrint 2017/604](https://eprint.iacr.org/2017/604).
+
+5. **SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions**
+   National Institute of Standards and Technology (NIST).
+   Federal Information Processing Standards Publication 202 (FIPS 202), August 2015, [doi:10.6028/NIST.FIPS.202](https://doi.org/10.6028/NIST.FIPS.202).
 
 ---
 

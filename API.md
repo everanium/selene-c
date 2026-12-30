@@ -62,7 +62,7 @@ Common constants across all categories:
 | :--- | :---: | :---: | :--- | :--- |
 | `SELENE_TIER_AUTO` | `0` | (auto-select) | `""`, `"auto"` | Selects highest supported hardware tier |
 | `SELENE_TIER_PUREC` | `1` | `"purec"` | `"purec"`, `"purego"`, `"scalar"`, `"gpr"` | Portable constant-time C99 (always available) |
-| `SELENE_TIER_AVX2` | `2` | `"avx2"` | `"avx2"`, `"vex"` | `x86-64` `SSE4.1 + AVX + AVX2 + BMI1` + OS XSAVE YMM |
+| `SELENE_TIER_AVX2` | `2` | `"avx2"` | `"avx2"`, `"vex"` | `x86-64` `AVX + AVX2 + BMI1` + OS XSAVE YMM |
 | `SELENE_TIER_AVX512` | `3` | `"avx512"` | `"avx512"`, `"evex"` | `x86-64` `AVX-512F/BW/DQ/VL` + OS XSAVE ZMM |
 | `SELENE_TIER_ARM64` | `4` | `"arm64"` | `"arm64"`, `"neon"`, `"asimd"`, `"armcrypto"`, `"sve"`, `"sve2"` | `ARM64` baseline ARMv8-A `ASIMD` (`NEON`) |
 
