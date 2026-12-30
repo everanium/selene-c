@@ -127,6 +127,66 @@ Single-core latency in microseconds (µs/op, plus hardware TSC cycle counts on x
 | `NTT288` / `InvNTT288` | 1.48 / 1.42 | **0.84 / 0.91** | 1.8x / 1.6x |
 | `LeechDecode24` | 119.4 | **12.7** | 9.4x |
 
+### 3. Reference Comparison with FIPS 203 ML-KEM Implementations
+
+Single-core derandomized KEM latency in microseconds (µs/op, `CLOCK_MONOTONIC`) comparing `selene-c` against upstream `pq-crystals/kyber` (`ref` and `avx2`) and PQCA `pq-code-package/mlkem-native` (portable C, x86-64 `avx2`, and ARM64 NEON) under identical compiler settings (`—` denotes an unimplemented API shape or unimplemented ISA tier):
+
+**x86-64 Hardware SIMD Tiers — Intel Core i7-11700K (Rocket Lake, 3.60 GHz, GCC 16.2 `-O3`)**
+
+| Category & Operation | kyber avx2 | kyber avx512 | mlkem-native avx2 | mlkem-native avx512\* | selene-c avx2 | selene-c avx512 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Cat 1 KeyGen** (64 B seed) | 5.3 | — | 5.1 | **4.1** | 6.3 | 5.3 |
+| **Cat 1 Encaps** (parsed PK) | — | — | — | — | 9.9 | **7.9** |
+| **Cat 1 Encaps** (raw PK) | 5.8 | — | 5.5 | **4.4** | 15.9 | 12.3 |
+| **Cat 1 Decaps** (expanded SK) | 6.5 | — | 7.4 | **5.9** | 100.2 | 51.4 |
+| **Cat 1 DecapsSeed** (64 B seed) | 12.1 | — | 12.4 | **10.2** | 110.3 | 57.8 |
+| **Cat 3 KeyGen** (64 B seed) | 9.2 | — | 8.0 | **6.3** | 13.1 | 10.0 |
+| **Cat 3 Encaps** (parsed PK) | — | — | — | — | 12.6 | **9.9** |
+| **Cat 3 Encaps** (raw PK) | 9.2 | — | 8.5 | **6.8** | 24.4 | 18.9 |
+| **Cat 3 Decaps** (expanded SK) | 10.1 | — | 11.3 | **9.0** | 104.1 | 54.8 |
+| **Cat 3 DecapsSeed** (64 B seed) | 19.6 | — | 19.2 | **15.4** | 119.9 | 66.8 |
+| **Cat 5 KeyGen** (64 B seed) | 13.5 | — | 12.0 | **9.2** | 17.8 | 14.0 |
+| **Cat 5 Encaps** (parsed PK) | — | — | — | — | 15.0 | **11.7** |
+| **Cat 5 Encaps** (raw PK) | 13.7 | — | 12.8 | **9.6** | 31.9 | 25.2 |
+| **Cat 5 Decaps** (expanded SK) | 15.0 | — | 16.3 | **12.4** | 107.7 | 59.1 |
+| **Cat 5 DecapsSeed** (64 B seed) | 28.6 | — | 29.9 | **21.3** | 130.0 | 76.6 |
+
+**x86-64 Portable C Tiers — Intel Core i7-11700K (Rocket Lake, 3.60 GHz, GCC 16.2 `-O3`)**
+
+| Category & Operation | kyber ref | mlkem-native C | selene-c purec |
+| :--- | ---: | ---: | ---: |
+| **Cat 1 KeyGen / EncapsPK / EncapsRaw** | 23.1 / — / 28.7 | **14.9** / — / **18.4** | 27.3 / **28.0** / 43.7 |
+| **Cat 1 Decaps / DecapsSeed** | 37.7 / 61.6 | **22.9 / 38.8** | 1,115.9 / 1,148.5 |
+| **Cat 3 KeyGen / EncapsPK / EncapsRaw** | 36.8 / — / 43.7 | **23.4** / — / **27.1** | 49.8 / **39.0** / 74.7 |
+| **Cat 3 Decaps / DecapsSeed** | 55.7 / 92.8 | **33.3 / 57.4** | 1,128.6 / 1,183.8 |
+| **Cat 5 KeyGen / EncapsPK / EncapsRaw** | 55.9 / — / 64.3 | **36.8** / — / **41.2** | 78.3 / **50.7** / 104.2 |
+| **Cat 5 Decaps / DecapsSeed** | 79.5 / 135.4 | **48.5 / 87.7** | 1,141.3 / 1,230.4 |
+
+**ARM64 Portable & NEON Tiers — AWS Graviton4 (c8g.4xlarge, Neoverse-V2, GCC 15.2 `-O3`)**
+
+| Category & Operation | kyber ref | kyber arm64 | mlkem-native C | mlkem-native arm64\*\* | selene-c purec | selene-c arm64 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Cat 1 KeyGen** (64 B seed) | 19.1 | — | 12.7 | **6.1 (5.8)** | 25.4 | 15.3 |
+| **Cat 1 Encaps** (parsed PK) | — | — | — | — | 24.4 | **18.7** |
+| **Cat 1 Encaps** (raw PK) | 24.4 | — | 15.0 | **6.9 (6.6)** | 40.7 | 31.2 |
+| **Cat 1 Decaps** (expanded SK) | 32.0 | — | 18.9 | **8.9 (8.6)** | 1,342.7 | 166.3 |
+| **Cat 1 DecapsSeed** (64 B seed) | 51.3 | — | 31.5 | **15.0 (14.4)** | 1,371.6 | 185.1 |
+| **Cat 3 KeyGen** (64 B seed) | 32.5 | — | 20.9 | **10.2 (9.9)** | 46.9 | 29.5 |
+| **Cat 3 Encaps** (parsed PK) | — | — | — | — | 33.7 | **25.8** |
+| **Cat 3 Encaps** (raw PK) | 39.4 | — | 23.3 | **10.9 (10.4)** | 66.7 | 50.0 |
+| **Cat 3 Decaps** (expanded SK) | 49.6 | — | 28.5 | **13.9 (14.0)** | 1,355.8 | 175.7 |
+| **Cat 3 DecapsSeed** (64 B seed) | 81.7 | — | 49.4 | **24.2 (23.2)** | 1,412.5 | 210.4 |
+| **Cat 5 KeyGen** (64 B seed) | 54.0 | — | 33.6 | **15.9 (15.0)** | 74.4 | 45.1 |
+| **Cat 5 Encaps** (parsed PK) | — | — | — | — | 43.1 | **32.4** |
+| **Cat 5 Encaps** (raw PK) | 59.5 | — | 36.8 | **17.0 (16.1)** | 99.0 | 69.7 |
+| **Cat 5 Decaps** (expanded SK) | 72.0 | — | 43.5 | **21.3 (20.2)** | 1,369.5 | 185.9 |
+| **Cat 5 DecapsSeed** (64 B seed) | 125.4 | — | 77.2 | **37.2 (35.3)** | 1,456.5 | 238.4 |
+
+Notes on architectural scope and standalone benchmark isolation:
+- (\*) `mlkem-native` has no 512-bit AVX-512 polynomial/NTT backend; its `avx512` build pairs 256-bit AVX2 polynomial arithmetic with EVEX-256 Keccak-f[1600]. (\*\*) On ARM64, `mlkem-native` values report baseline ARMv8-A NEON (with ARMv8.4-A FEAT_SHA3 in parentheses), whereas `selene-c` `arm64` targets baseline ARMv8.0-A ASIMD/NEON without requiring FEAT_SHA3 (`pq-crystals/kyber` provides neither `avx512` nor `arm64`).
+- Neither upstream C ML-KEM package exposes a pre-parsed public-key struct (re-expanding A^T and re-hashing PK on every encapsulation) or persists a 64-byte secret key seed as its primary wire format (1,632 / 2,400 / 3,168 B serialized SK). Every `selene-c` timing also includes scrubbing 48 KiB of software stack plus SIMD, opmask, and volatile GPRs (~1.0–1.5 µs per call), while Decaps executes 11 constant-time 24D Hexacode Leech lattice CVP decodings (11 x 3.71 µs = 40.8 µs on `avx512`, 11 x 12.7 µs = 139.7 µs on `arm64`) to fund +9.6 to +35.6 Core-SVP bits and DFR <= 2^-148.34 to 2^-267.97.
+- Upstream ML-KEM C packages select parameter sets (512 / 768 / 1024) and ISA backends at compile time across separate builds rather than a single runtime-dispatched library, and are intentionally omitted from this repository to keep `selene-c` 100% self-contained with zero third-party code or external dependencies.
+
 ---
 
 ## Security Scope and Physical Side-Channel Note
